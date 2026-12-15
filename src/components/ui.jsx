@@ -38,3 +38,17 @@ export function LevelTag({ lv }) {
   const name = { C: 'Core', I: 'Important', O: 'Optional' }[lv];
   return <span className={`tag tag-${lv}`}>{name}</span>;
 }
+
+// Renders the Markdown used in roadmap resources: https links, **bold**, *italic* and `code`.
+export function Inline({ text }) {
+  return text.split(/(\[[^\]]+\]\(https:\/\/[^)\s]+\)|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/).map((s, i) => {
+    if (i % 2 === 0) return s;
+    if (s[0] === '[') {
+      const [label, url] = s.slice(1, -1).split('](');
+      return <a key={i} href={url} target="_blank" rel="noreferrer">{label}</a>;
+    }
+    if (s[0] === '`') return <code key={i}>{s.slice(1, -1)}</code>;
+    if (s.startsWith('**')) return <strong key={i}>{s.slice(2, -2)}</strong>;
+    return <em key={i}>{s.slice(1, -1)}</em>;
+  });
+}
