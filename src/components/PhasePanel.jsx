@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { PHASES, LEVELS, phaseLabel, topicId } from '../data/roadmap.js';
 import { fmtHours } from '../lib/dates.js';
-import { LevelTag, ProgressBar } from './ui.jsx';
+import { Inline, LevelTag, ProgressBar } from './ui.jsx';
 
 const FILTERS = [
   ['all', 'All', () => true],
@@ -20,38 +20,48 @@ function TopicItem({ topic, highlight, onToggle }) {
   }, [highlight]);
 
   return (
-    <motion.button
+    <motion.div
       ref={ref}
-      type="button"
       layout
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.96 }}
       transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-      whileTap={{ scale: 0.985 }}
       className={`topic ${topic.done ? 'done' : ''} ${highlight ? 'highlight' : ''}`}
-      aria-pressed={topic.done}
-      onClick={(e) => onToggle(topic, e.currentTarget.querySelector('.check'))}
     >
-      <span className="check" aria-hidden="true">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0E1014" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
-          <motion.path
-            d="M5 12.5l4.5 4.5L19 7.5"
-            initial={false}
-            animate={{ pathLength: topic.done ? 1 : 0, opacity: topic.done ? 1 : 0 }}
-            transition={{ duration: 0.25 }}
-          />
-        </svg>
-      </span>
-      <span className="topic-body">
-        <span className="topic-title-row">
-          <span className="topic-title">{topic.t}</span>
-          <LevelTag lv={topic.lv} />
+      <motion.button
+        type="button"
+        whileTap={{ scale: 0.985 }}
+        className="topic-toggle"
+        aria-pressed={topic.done}
+        onClick={(e) => onToggle(topic, e.currentTarget.querySelector('.check'))}
+      >
+        <span className="check" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0E1014" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+            <motion.path
+              d="M5 12.5l4.5 4.5L19 7.5"
+              initial={false}
+              animate={{ pathLength: topic.done ? 1 : 0, opacity: topic.done ? 1 : 0 }}
+              transition={{ duration: 0.25 }}
+            />
+          </svg>
         </span>
-        <span className="topic-desc">{topic.d}</span>
-      </span>
-      <span className="mono tiny topic-xp">{topic.done ? '✓' : '+'}{LEVELS[topic.lv].xp} XP</span>
-    </motion.button>
+        <span className="topic-body">
+          <span className="topic-title-row">
+            <span className="topic-title">{topic.t}</span>
+            <LevelTag lv={topic.lv} />
+          </span>
+          <span className="topic-desc">{topic.d}</span>
+        </span>
+        <span className="mono tiny topic-xp">{topic.done ? '✓' : '+'}{LEVELS[topic.lv].xp} XP</span>
+      </motion.button>
+      <details className="resources">
+        <summary>{topic.r.length} resources<span className="sr-only"> for {topic.t}</span></summary>
+        <ul>
+          {topic.r.map((r) => <li key={r}><Inline text={r} /></li>)}
+        </ul>
+      </details>
+    </motion.div>
   );
 }
 
@@ -63,9 +73,9 @@ export function PhasePanel({ sel, done, stats, highlightId, onToggle, onSelect }
   const ph = PHASES[sel];
   const info = stats.phases[sel];
 
-  const all = ph.topics.map(([lv, t, d], ti) => {
+  const all = ph.topics.map(([lv, t, d, r], ti) => {
     const id = topicId(sel, ti);
-    return { id, phase: sel, index: ti, lv, t, d, done: !!done[id] };
+    return { id, phase: sel, index: ti, lv, t, d, r, done: !!done[id] };
   });
   const filters = FILTERS
     .map(([key, label, fn]) => ({ key, label, fn, count: all.filter(fn).length }))
@@ -137,6 +147,7 @@ export function PhasePanel({ sel, done, stats, highlightId, onToggle, onSelect }
           <div className="project">
             <span className="label-caps">{ph.continuous ? 'Goal' : 'Phase project'}</span>
             <p>{ph.project}</p>
+            {ph.refs && <p className="refs">References: <Inline text={ph.refs} /></p>}
           </div>
 
           <div className="row-between wrap">
